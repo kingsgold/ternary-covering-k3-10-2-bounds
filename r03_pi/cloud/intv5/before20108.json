@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "exit": 0,
+  "20108": {
+    "count": 1,
+    "hardware": [
+      "CPU"
+    ],
+    "ours": []
+  }
+}

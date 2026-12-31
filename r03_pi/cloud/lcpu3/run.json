@@ -1,0 +1,6 @@
+{
+  "exit": 1,
+  "device": "standard",
+  "script": "payload_kernel1.py",
+  "elapsed_s": 85.9
+}

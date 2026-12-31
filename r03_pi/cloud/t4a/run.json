@@ -1,0 +1,6 @@
+{
+  "exit": 1,
+  "device": "T4",
+  "script": "payload_t4.py",
+  "elapsed_s": 40.4
+}

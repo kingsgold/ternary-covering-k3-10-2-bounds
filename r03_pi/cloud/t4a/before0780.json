@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "exit": 0,
+  "0780": {
+    "count": 1,
+    "hardware": [
+      "T4"
+    ],
+    "ours": []
+  }
+}

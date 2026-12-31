@@ -1,0 +1,6 @@
+{
+  "exit": 1,
+  "device": "G4",
+  "script": "payload_allchecks.py",
+  "elapsed_s": 12.2
+}

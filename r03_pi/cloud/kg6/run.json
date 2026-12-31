@@ -1,0 +1,19 @@
+{
+  "provider": "kaggle",
+  "slug": "s05r03-kg1-3253df6c3e15",
+  "device": "cpu",
+  "private": true,
+  "auto_submit": false,
+  "internet": false,
+  "script": "payload_integer1.py",
+  "start": "2026-12-27T19:55:41.907479+00:00",
+  "delays": [
+    [
+      0,
+      79
+    ]
+  ],
+  "exit": 1,
+  "ended": "2026-12-27T19:57:07.783291+00:00",
+  "end_marker": false
+}

@@ -1,0 +1,9 @@
+name = "support"
+version = "0.1.0"
+defaultTargets = ["Defect", "Panel"]
+
+[[lean_lib]]
+name = "Panel"
+
+[[lean_lib]]
+name = "Defect"

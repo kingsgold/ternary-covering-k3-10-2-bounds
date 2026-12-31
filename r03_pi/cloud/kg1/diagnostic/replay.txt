@@ -1,0 +1,13 @@
+S05 START
+BRIDGE [{"regular": 180, "counts": [[6, 2, 12], [6, 4, 12], [8, 8, 120], [10, 10, 36]], "pair_conflicts": [], "single_conflicts": []}, {"types": {"T6": 108, "F4": 36, "T2": 36}, "free_min": 6, "max_shared": 2, "alternatives": 18, "shared": {"0121200": 2, "0211211": 2, "1020200": 2, "2100111": 2, "1202000": 2, "1022011": 2, "1200211": 2, "2001122": 2, "0212100": 2, "2011011": 2, "2110022": 2, "2010100": 2, "1002222": 2, "0221122": 2, "0112222": 2, "0122111": 2, "1220022": 2, "2101000": 2}}, [1080, 33], {"radii": [[0, 6, 12], [1, 4, 13]], "host": [[0, 4, 8, 12, 15], [6, 10, 14, 16, 18], [12, 14, 16, 18, 18]], "mixed": 17}]
+MATRIX {"types": {"T2": 36, "T6": 108, "F4": 36}, "free_min": 6, "max_shared": 2, "alternatives": 18, "counts": [[6, 2, 12], [6, 4, 12], [8, 8, 120], [10, 10, 36]], "double_compatible": [], "single_compatible": []}
+Traceback (most recent call last):
+  File "/kaggle/src/script.py", line 118, in <module>
+    audit()
+    ~~~~~^^
+  File "/kaggle/src/script.py", line 50, in audit
+    need(family["counts"]==second["counts"] and family["regular"]==180,"private counts")
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/kaggle/src/script.py", line 28, in need
+    raise ValueError(msg)
+ValueError: private counts
