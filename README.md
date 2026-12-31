@@ -1,25 +1,39 @@
-# Necessary Structural Bounds for K_3(10, 2) <= 554
+# Verification Archive: Ternary Covering Code `K_3(10, 2) >= 324` and Structural Obstructions (`<= 554`)
 
-**Author:** Zining Li (`Independent Researcher`, GitHub: `@kingsgold`)  
-**Target Repository:** <https://github.com/kingsgold/ternary-covering-k3-10-2-bounds>  
-**Release:** `v1.0.0` (`2026-12-31`)  
-**License:** MIT (code) / CC-BY-4.0 (documentation and certificates)  
+Author: Zining Li (Independent Researcher)
+License: MIT (`LICENSE` for code) / CC-BY-4.0 (documentation and certificates)
 
-## Summary of Verified Results
+## Scope
 
-Audited conditional structural necessary conditions for `K_3(10, 2)` (`r03_pi`): any ternary length-10 radius-2 covering code of size `<= 554` must contain **at least 10 words outside `P x Z`** and **at least 17 words outside `R x Z`**, where `P` (183 triple prefixes), `R` (180 prefixes), and `Z` (3-digit zero-sum suffixes) are explicitly defined.
+This archive packages two separate results on the ternary covering number `K_3(10, 2)` over `Z_3^10` (`59,049` points, radius-2 ball size `201`):
 
-## Honest Scope & Open Boundaries
+1. **Global lower bound (`lean_r04/`, `r04_dual/`)**: a complete end-to-end pure-`Init` Lean 4.36.0 proof (`lean_r04/Standard.lean:ternary_covering_10_2`) showing `K_3(10, 2) >= 324` for every list of length-10 ternary words (repetitions allowed, no structural assumptions, no SAT or external finite oracle).
+2. **Upper-bound witness and conditional structural barriers (`baseline/`, `lean_r03/`, `r03_structure/`)**: the known 555-word witness verified over all `59,049` points in Python and C++20, plus hybrid structural necessary conditions for any hypothetical cover of size `<= 554` (`>= 10` words outside `P x Z`, `>= 17` words outside `R x Z`, and order-288 prefix-symmetry screening over `3,104` invariant prefix sets and `270` integer weight certificates).
 
-No 554-word covering code was found; the known upper bound remains 555. These are structural necessary conditions, not an unconditional global lower bound.
+The interval `324 <= K_3(10, 2) <= 555` remains open. The known upper bound stays `555`. We do not assert literature priority beyond the cited public tables and references.
 
-## Hygiene & Cold-Audit Record
+## Re-run the Verifier
 
-- Packaged clean source/certificate files: `179` (1,636,612 bytes uncompressed; `2` `.lean` files scanned).
-- Privacy/internal-path hits: `0` | Compiled binary hits: `0` | Forbidden Lean token hits (`sorry`/`admit`/`native_decide`/`axiom`): `0`.
-- Local standalone check on staged bundle: `SYNTAX_AND_JSON_PASS` (`py_checked=48 err=0, json_checked=114 err=0; upstream cold audit receipts all_passed=True.`).
-- Lean 4.36.0 / 4.37.1 proofs were previously cold-checked with `lean --trust=0` / `leanchecker -v` in isolated single-core verification runs.
+Requirements: Python 3 (stdlib only), `g++` (C++17 and C++20), and Lean 4.36.0 (`leanprover/lean4:v4.36.0`, commit `611c117bfaf7`) with `lean` and `leanchecker` on `PATH`.
 
-## Reproduction
+```sh
+env -i PATH="<lean-4.36.0-bin>:/usr/bin:/bin" \
+  OMP_NUM_THREADS=1 MIMALLOC_ARENA_RESERVE=16384 PYTHONDONTWRITEBYTECODE=1 \
+  sh reproduce_all.sh
+```
 
-Inspect the per-round subdirectories included here and run their included verification scripts (Python 3 / C++17 / Lean 4.36.0+ as applicable). No proprietary datasets, internal paths, pre-built binaries, or external API keys are required.
+`verify_all.py` writes all compiled `.olean` files and C++ binaries inside a temporary directory and deletes them on exit. It executes four stages:
+
+1. **Baseline 555-word witness**: runs `baseline/verify_cover.py --self-test` (5 controls) and checks `baseline/covering-code-3-10-2-upper-555.txt` in Python and freshly compiled C++20 (`0` holes, plus 2 C++ controls).
+2. **Global lower bound `K_3(10, 2) >= 324`**: compiles all 9 pure-`Init` Lean 4.36.0 modules (`Cube` through `Standard`) with `-DwarningAsError=true`, replays each via `leanchecker -v`, checks all 11 `#print axioms` declarations (`Cover.dual_ok` axiom-free; remaining 10 inside `{propext, Classical.choice, Quot.sound}`), verifies the exact public theorem type and 2 live Lean negative controls, and runs dual Python (`verify_dual.py`, 6 controls) and C++17 (`direct.cpp`, 6 controls) checks.
+3. **Conditional `<= 554` barriers**: compiles `Panel.lean` and `Defect.lean` (`import Init`), replays both via `leanchecker -v`, checks all 16 `#print axioms` declarations, runs 1 live Lean negative control on `Panel.opposite`, and executes `family.py`, `panel.py`, `suffix.py`, and `cold.py` (`26` orbits, `3,104` sets, `270` certificates, 3 price controls).
+4. **Generic bundle hygiene**: checks for email addresses, absolute user or container paths, private IP addresses, disallowed handover filenames, binaries, symlinks, cache directories, Python syntax errors, and files over 2 MiB (`25/25` destructive negative controls total across stages 1-3).
+
+## Contents
+
+- `verify_all.py`, `reproduce_all.sh`, `LICENSE`: verifier, POSIX entrypoint, and MIT License.
+- `lean_r04/`: 9 pure-`Init` Lean 4.36.0 modules (`Cube`, `Shell`, `Moment`, `Counts`, `Flip`, `Fan`, `Loss`, `Lower`, `Standard`), `lakefile.toml`, and `lean-toolchain`.
+- `lean_r03/`: 2 pure-`Init` Lean 4.36.0 arithmetic modules (`Panel`, `Defect`), `lakefile.toml`, and `lean-toolchain`.
+- `r04_dual/`: `verify_dual.py` and `direct.cpp`.
+- `baseline/`: `covering-code-3-10-2-upper-555.txt`, `verify_cover.py`, and `verify_cpp.cpp`.
+- `r03_structure/`: `family.py`, `panel.py`, `suffix.py`, `cold.py`, and `certificates.json`.

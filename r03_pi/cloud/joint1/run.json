@@ -1,6 +1,0 @@
-{
-  "exit": 1,
-  "device": "T4",
-  "script": "payload_cold_joint.py",
-  "elapsed_s": 97.5
-}

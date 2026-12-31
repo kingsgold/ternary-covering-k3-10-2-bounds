@@ -1,6 +1,0 @@
-{
-  "exit": 1,
-  "device": "cpu",
-  "script": "payload_planes.py",
-  "elapsed_s": 86.3
-}

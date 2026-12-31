@@ -1,6 +1,0 @@
-{
-  "exit": 1,
-  "device": "T4",
-  "script": "payload_recover.py",
-  "elapsed_s": 84.0
-}

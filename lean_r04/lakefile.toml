@@ -1,0 +1,7 @@
+name = "radiusTwo"
+version = "0.1.0"
+defaultTargets = ["Lower"]
+
+[[lean_lib]]
+name = "Lower"
+roots = ["Cube", "Shell", "Moment", "Counts", "Flip", "Fan", "Loss", "Lower", "Standard"]

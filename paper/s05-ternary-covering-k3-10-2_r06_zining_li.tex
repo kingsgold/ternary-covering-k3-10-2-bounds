@@ -1,0 +1,304 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=0.92in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+
+\title{An End-to-End Lean 4 Lower Bound $K_3(10,2) \ge 324$ and Conditional Structural Obstructions for Size at Most $554$}
+\author{Zining Li \\ Independent Researcher}
+\date{December 31, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $K_3(10,2)$ denote the minimum size of a ternary covering code of length $10$ and Hamming radius $2$ in $\mathbb{Z}_3^{10}$ ($V = 3^{10} = 59{,}049$ points, ball volume $201$). Public tables list $323 \le K_3(10,2) \le 555$, with the lower bound due to Chen and Honkala (1990) and the upper-bound witness following Bertolo, \"{O}sterg{\aa}rd, and Weakley (2004). We prove two separate results. First, we establish the unconditional global lower bound $K_3(10,2) \ge 324$ for every list of length-$10$ ternary words (repetitions permitted, no structural assumptions) by balancing a local excess-loss cap $\sum_x t(x)(t(x)-1) \le 1{,}200$ against an integer positive-semidefinite radial kernel $D = V(B^2 - 21I - 3A) - 40{,}320J$, whose quadratic inequality forces $\sum_x t(x)(t(x)-1) > 1{,}350$ at $M = 323$ (scaled margin $8{,}869{,}968$). This theorem (\texttt{ternary\_covering\_10\_2}) is formally proved end to end across 9 pure-\texttt{Init} Lean 4.36.0 modules without SAT assumptions or external finite oracles, and cross-checked by independent Python and C++17 verifiers. Second, retaining the known $555$-word witness verified over all $59{,}049$ points in Python and C++20, we prove conditional structural obstructions for any hypothetical cover of size at most $554$: at least $10$ words must lie outside $P \times Z$ ($183$ triple prefixes), at least $17$ words must lie outside $R \times Z$ ($180$ regular prefixes), and under a fixed order-$288$ prefix symmetry group $G$ acting on $3{,}104$ invariant prefix sets of size $|A| \le 184$ ($270$ integer weight certificates), any $\le 554$-word cover placing at least $502$ words in $A \times Z$ must satisfy $A = R$. These structural obstructions combine written combinatorial reductions, finite stdlib-Python checks, and 2 pure-\texttt{Init} Lean 4.36.0 arithmetic modules (\texttt{Panel}, \texttt{Defect}). The interval $324 \le K_3(10,2) \le 555$ remains open, the upper bound remains $555$, and we do not assert literature priority beyond the cited public sources. The companion archive (29 files, 37,307 bytes, largest file 23,123 bytes) compiles all 11 Lean modules with \texttt{leanchecker -v} and passes 25/25 destructive negative controls.
+\end{abstract}
+
+\section{Introduction and Scope}
+
+For integers $q \ge 2$, $n \ge 1$, and $r \ge 0$, a $q$-ary covering code of length $n$ and radius $r$ is a subset (or multiset) $C \subseteq \mathbb{Z}_q^n$ such that every word $x \in \mathbb{Z}_q^n$ lies at Hamming distance at most $r$ from at least one $c \in C$. Its minimum cardinality is $K_q(n,r)$. Classical lower bounds on covering codes combine sphere-covering inequalities, excess counting, linear programming, and algebraic association-scheme methods \cite{vanWee1988,chenHonkala1990,vanWee1991,honkala1991,calderbank1992,habsieger1994,delsarteLevenshtein1998}, while upper bounds rely on structural constructions and heuristic search \cite{cohen1997,ostergard1997,bertolo2004}. Recent work applies semidefinite hierarchies and subfield-linear constructions to tighten covering bounds \cite{gijswijtPolak2025,hashimoto2026}.
+
+We study $K_3(10,2)$, where the ambient space $\mathbb{Z}_3^{10}$ has $V = 3^{10} = 59{,}049$ vertices and each closed radius-$2$ Hamming ball has size $N = 1 + 2\binom{10}{1} + 4\binom{10}{2} = 201$. At the time of verification, the public tracker \texttt{leaps-in-bounds} \cite{leapsInBounds2026} lists $323 \le K_3(10,2) \le 555$, citing Chen and Honkala \cite{chenHonkala1990} for $323$ and Bertolo, \"{O}sterg{\aa}rd, and Weakley \cite{bertolo2004} for the $555$-word construction.
+
+This paper separates two distinct results and proof grades:
+\begin{enumerate}
+\item \textbf{Unconditional lower bound $K_3(10,2) \ge 324$ (end-to-end Lean 4.36.0 \cite{deMoura2021,lean4v4360}).} Formalized in 9 pure-\texttt{Init} Lean modules culminating in \texttt{Standard.lean:ternary\_covering\_10\_2}. Every length-$10$ ternary cover, allowing repeated words and imposing no linearity, symmetry, or minimum-distance hypothesis, contains at least $324$ codewords. No SAT solver or external oracle appears inside the proof.
+\item \textbf{Conditional structural barriers for size $\le 554$ (hybrid proof).} Built on the $555$-word witness verified in Python and C++20, combining written combinatorial reductions, exact finite Python checks, and 2 pure-\texttt{Init} Lean 4.36.0 arithmetic modules (\texttt{Panel.lean}, \texttt{Defect.lean}). These barriers constrain covers of size at most $554$ around specific prefix sets and do not raise the global lower bound above $324$.
+\end{enumerate}
+
+The exact value of $K_3(10,2)$ remains open inside $[324, 555]$. Our upper bound stays $555$. We do not claim priority over unpublished or unindexed work beyond the public records checked here.
+
+\section{Unconditional Proof of $K_3(10,2) \ge 324$}
+
+Let $C$ be a list of $M = |C|$ words in $\mathbb{Z}_3^{10}$ covering every $x \in \mathbb{Z}_3^{10}$ within Hamming radius $2$ (counting multiplicity if a word repeats). Let $B$ denote the $V \times V$ closed radius-$2$ ball matrix and $A$ the distance-$1$ adjacency matrix. For each $x \in \mathbb{Z}_3^{10}$, let $h(x) \ge 1$ be the number of occurrences in $C$ at distance at most $2$ from $x$, and set $t(x) = h(x) - 1 \ge 0$. Because $|B(x)| = 201$,
+\[
+  \sum_{x \in \mathbb{Z}_3^{10}} t(x) = 201M - V.
+\]
+Define the second factorial excess moment
+\[
+  Q = \sum_{x \in \mathbb{Z}_3^{10}} t(x)\bigl(t(x) - 1\bigr).
+\]
+Assume for contradiction that $M \le 323$. Padding $C$ with arbitrary words leaves covering valid, so we take $M = 323$ (Lean handles general $M \le 323$ directly through the slack inequality).
+
+\subsection{Outgoing Fan and Local Excess Loss}
+
+Call $x \in \mathbb{Z}_3^{10}$ a \emph{good point} if $h(x) = 1$ and the unique covering word $c \in C$ lies at distance $d(x,c) = 2$. Count how many of the $20$ Hamming neighbors of $x$ lie inside $B(c)$ as a function of $d(x,c)$:
+\[
+  \bigl|\{y : d(x,y)=1 \text{ and } d(y,c) \le 2\}\bigr|
+  = \begin{cases}
+      20 & \text{if } d(x,c) \in \{0,1\}, \\
+      4  & \text{if } d(x,c) = 2, \\
+      3  & \text{if } d(x,c) = 3, \\
+      0  & \text{if } d(x,c) \ge 4.
+    \end{cases}
+\]
+For a good point $x$, let $a$ be the number of occurrences in $C$ at distance $3$ from $x$. The sum of $t(y)$ over the $20$ neighbors $y$ of $x$ equals $4 + 3a - 20 = 3a - 16$, which is nonnegative and congruent to $2 \pmod{3}$, hence at least $2$. Truncating each term to $\min(t(y), 2)$ preserves the congruence modulo $3$ when no neighbor exceeds $1$ and yields at least $2$ when some neighbor satisfies $t(y) \ge 2$. Therefore every good point satisfies
+\[
+  \sum_{d(x,y)=1} \min\bigl(t(y), 2\bigr) \ge 2.
+\]
+
+Next fix any point $x$ with $t(x) > 0$, and pick two occurrences $a, b \in C$ covering $x$. We claim at most $16$ of the $20$ neighbors of $x$ are good. If either $a$ or $b$ lies at distance at most $1$ from $x$, it covers all $20$ neighbors of $x$ while the other covers at least $4$ neighbors, leaving at least $4$ neighbors covered twice (hence not good). Otherwise $d(x,a) = d(x,b) = 2$. Moving one step toward $a$ defines two neighbors at distance $1$ from $a$, and moving toward $b$ defines two neighbors at distance $1$ from $b$. If those sets overlap at a neighbor $y$, changing the same coordinate to the third ternary symbol produces a distinct neighbor at distance $2$ from both $a$ and $b$, which is also not good. Distinct overlaps occur on distinct coordinates, so their third-symbol replacements stay disjoint from the inward moves. Thus at least $4$ neighbors fail to be good. In Lean, \texttt{Flip.lean} and \texttt{Fan.lean} formalize this reflection pairing for all pairs $(a,b)$, including $a = b$.
+
+At most $21M$ points lie within distance $1$ of some word in $C$. Every remaining non-good point has $t(x) > 0$. Double counting $\min(t(y), 2)$ over edges between good points and their neighbors gives
+\[
+  2V \le 42M + \sum_{x} \Bigl(2\,\mathbf{1}_{t(x)>0} + 16\min\bigl(t(x), 2\bigr)\Bigr).
+\]
+Define $\ell(i) = 18i - 2\,\mathbf{1}_{i>0} - 16\min(i,2)$, so $\ell(0) = \ell(1) = 0$ and $\ell(i) = 18i - 34$ for $i \ge 2$. Substituting $\sum t = 201M - V$ gives
+\[
+  0 \le \sum_{x} \ell\bigl(t(x)\bigr) \le 3660M - 20V.
+\]
+For $M \le 322$, $3660M - 20V \le 1{,}178{,}520 - 1{,}180{,}980 = -2{,}460 < 0$, which already forces $M \ge 323$. At $M = 323$, $\sum_x \ell(t(x)) \le 1{,}200$ (\texttt{Loss.lean}).
+
+\subsection{Peak Cap and Upper Bound on $Q$}
+
+By the ternary adjacency identity $A^2 = 2B - A + 18I$ (\texttt{Shell.lean}), the intersection size $|B(x) \cap B(y)|$ depends only on $d = d(x,y)$ and takes the values
+\[
+  \bigl(201,\, 57,\, 41,\, 12,\, 6,\, 0,\, 0,\, 0,\, 0,\, 0,\, 0\bigr)
+  \qquad (d = 0, 1, \dots, 10).
+\]
+Suppose some point $x$ has $t(x) \ge 15$. Then at least $16$ occurrences of $C$ lie in $B(x)$, and each covers at least $41$ points inside $B(x)$. Summing $18t(y) - 34 \le \ell(t(y))$ over $B(x)$ (noting $\ell(y) + 34 \ge 18t(y)$ everywhere, and $\ell(t(y)) \ge 18t(y) - 34$ with $t(y) \ge 0$ while the sum of $h(y) = t(y)+1$ over $B(x)$ is at least $16 \cdot 41$) gives
+\[
+  \sum_{y \in B(x)} \ell\bigl(t(y)\bigr)
+  \ge 18 \cdot 16 \cdot 41 - (18 + 34) \cdot 201
+  = 11{,}808 - 10{,}452
+  = 1{,}356 > 1{,}200,
+\]
+contradicting $\sum \ell(t) \le 1{,}200$ since $\ell \ge 0$. Hence $t(x) \le 14$ for every $x \in \mathbb{Z}_3^{10}$. For $2 \le i \le 14$, $\ell(i) - i(i-1) = (i-2)(17-i) \ge 0$, and equality holds at $i \in \{0,1\}$. Therefore $Q = \sum_x t(x)(t(x)-1) \le \sum_x \ell(t(x)) \le 1{,}200$ (\texttt{Lower.lean}). As an independent check, the Python and C++17 dual verifiers use the distance-$2$ sphere of size $180$ (intersection $\ge 36$), giving $18 \cdot 17 \cdot 36 - 52 \cdot 180 = 1{,}656 > 1{,}200$ and $t \le 15$, which also implies $Q \le 1{,}200$.
+
+\subsection{Positive-Semidefinite Radial Kernel and Contradiction}
+
+Let $J$ be the $V \times V$ all-ones matrix, and consider the integer symmetric matrix
+\[
+  D = V\bigl(B^2 - 21I - 3A\bigr) - 40{,}320J.
+\]
+On each coordinate $\mathbb{Z}_3$, the constant eigenvector has adjacency eigenvalue $2$ and the two-dimensional zero-sum subspace has eigenvalue $-1$. On the tensor product block with $k$ zero-sum factors ($0 \le k \le 10$), $A$ acts as $\lambda_k = 20 - 3k$, $B$ acts as $b_k = (\lambda_k^2 + \lambda_k - 18)/2$, and $J$ acts as $V$ for $k = 0$ and $0$ for $k \ge 1$. Table~\ref{tab:spectrum} lists all $11$ eigenvalues of $D/V$; every pivot is nonnegative.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Spectrum of $D/V = B^2 - 21I - 3A - (40{,}320/V)J$ and ball-intersection profile on $\mathbb{Z}_3^{10}$.}
+\label{tab:spectrum}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$k$ & $\lambda_k = K_1(k)$ & $b_k = \sum_{j=0}^2 K_j(k)$ & Pivot $b_k^2 - 21 - 3\lambda_k - 40{,}320\,\mathbf{1}_{k=0}$ & $|B(0) \cap B(q_k)|$ & Mult.\ $\binom{10}{k}2^k$ \\
+\midrule
+0 & 20 & 201 & 0 & 201 & 1 \\
+1 & 17 & 144 & 20,664 & 57 & 20 \\
+2 & 14 & 96 & 9,153 & 41 & 180 \\
+3 & 11 & 57 & 3,195 & 12 & 960 \\
+4 & 8 & 27 & 684 & 6 & 3,360 \\
+5 & 5 & 6 & 0 & 0 & 8,064 \\
+6 & 2 & $-6$ & 9 & 0 & 13,440 \\
+7 & $-1$ & $-9$ & 63 & 0 & 15,360 \\
+8 & $-4$ & $-3$ & 0 & 0 & 11,520 \\
+9 & $-7$ & 12 & 144 & 0 & 5,120 \\
+10 & $-10$ & 36 & 1,305 & 0 & 1,024 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To prove $D \succeq 0$ inside pure-\texttt{Init} Lean without importing the spectral theorem, \texttt{Moment.lean} splits any radial kernel $u(d)$ recursively along one ternary coordinate: $3$ times the quadratic form of $u$ on weights $w$ equals the quadratic form of $i \mapsto u(i) + 2u(i+1)$ on the summed slice weights plus the sum of three quadratic forms of $i \mapsto u(i) - u(i+1)$ on the pairwise letter-difference weights. Induction reaches $2^{10} = 1{,}024$ zero-dimensional leaves ($298$ of them zero), verified directly by kernel reduction (\texttt{Cover.dual\_ok}, zero axioms).
+
+Evaluating $D$ on the multiplicity vector $w$ of $C$ gives $w^\top B^2 w = \sum_x h(x)^2$, $w^\top I w \ge M$, $w^\top A w \ge 0$, and $w^\top J w = M^2$. Since $Q = \sum_x (h(x)-1)(h(x)-2) = \sum_x h(x)^2 - 3(201M) + 2V = \sum_x h(x)^2 - 603M + 2V$, positivity of $D$ yields
+\[
+  VQ \ge 40{,}320M^2 - 582VM + 2V^2.
+\]
+At $M = 323$, the right-hand side equals $79{,}728{,}768$ while $1{,}200V = 70{,}858{,}800$, giving a scaled margin of $8{,}869{,}968 > 0$. Dividing by $V = 59{,}049$ yields $Q \ge 1{,}350 + 12{,}618/59{,}049 > 1{,}350$, contradicting $Q \le 1{,}200$. Hence $M \ge 324$.
+
+\section{Baseline 555-Word Witness and Conditional Barriers for Size $\le 554$}
+
+The baseline upper-bound witness \texttt{covering-code-3-10-2-upper-555.txt} (from \cite{bertolo2004,leapsInBounds2026}) contains $555$ distinct words in $\mathbb{Z}_3^{10}$. Both Python (\texttt{verify\_cover.py}) and C++20 (\texttt{verify\_cpp.cpp}) confirm zero uncovered points over all $59{,}049$ vertices. Its excess second moment is $Q = 82{,}280$ with maximum excess $t = 9$; deleting the codeword \texttt{0000022111} creates $6$ uncovered holes.
+
+Define $Z \subset \mathbb{Z}_3^3$ as the $9$ zero-sum length-$3$ suffixes ($x_7 + x_8 + x_9 \equiv 0 \pmod{3}$) and $N = \mathbb{Z}_3^3 \setminus Z$ ($18$ suffixes). From the $555$-word witness, let $P \subset \mathbb{Z}_3^7$ be the $183$ prefixes occurring three times, and let $R = P \setminus \{0^5 01, 1^5 01, 2^5 01\}$ ($180$ regular prefixes). A radius-$0,1,2$ ball centered at a suffix hits at most $(0,6,12)$ points of $N$ from $Z$ and $(1,4,13)$ points of $N$ from $N$; mixed pairs $(2,1)$ hit at most $17$ points (\texttt{suffix.py}).
+
+Assuming a hypothetical covering code $W \subset \mathbb{Z}_3^{10}$ of size $|W| \le 554$, the \texttt{r03} structural analysis combines finite stdlib-Python geometry checks with two pure-\texttt{Init} Lean 4.36.0 arithmetic modules (\texttt{Defect.lean}, \texttt{Panel.lean}):
+\begin{itemize}
+\item \textbf{At least $10$ words outside $P \times Z$.} Let $E = \{0^5 22, 1^5 22, 2^5 22\}$. Each regular prefix $p \in R$ has private neighbors $U_p$ (distance $\ge 3$ from $E$) and $V_p \subseteq U_p$ (at most one exception at distance $3$). \texttt{family.py} verifies the $(|U_p|, |V_p|)$ distribution $(6,2) \times 12$, $(6,4) \times 12$, $(8,8) \times 120$, and $(10,10) \times 36$, with zero pair or single-prefix conflicts. Combined with \texttt{Defect.lean} (8 arithmetic lemmas), $|W \setminus (P \times Z)| \ge 10$.
+\item \textbf{At least $17$ words outside $R \times Z$.} \texttt{panel.py} classifies the $180$ regular prefixes into types \texttt{T6} ($108$), \texttt{F4} ($36$), and \texttt{T2} ($36$), with minimum combined private slice $6$, maximum shared alternative helper $2$, and $18$ alternative helper prefixes. For the four-suffix packing subcase, all $1{,}080$ valid tuples achieve at most $33 < 36$ on the remaining two columns. Combined with \texttt{Panel.lean} (8 arithmetic lemmas, including the conditional form of \texttt{Panel.opposite}), $|W \setminus (R \times Z)| \ge 17$.
+\item \textbf{Order-$288$ prefix-symmetry screening.} Let $G$ be the order-$288$ isometry group on $\mathbb{Z}_3^7$ that fixes coordinate $0$, permutes coordinates $\{1,2,3,4\}$ (inducing the matching permutation on $\{0,1,2\}$ for coordinates $5,6$ via the three pairings of four points), permutes symbols on coordinates $\{0,\dots,4\}$, and swaps coordinates $5,6$. Using $26$ prefix orbits, \texttt{cold.py} enumerates all $3{,}104$ $G$-invariant prefix sets $A$ with $|A| \le 184$ across $21$ size tiers and checks $270$ integer weight certificates from \texttt{certificates.json} (rebuilt from the one-step quotient adjacency matrix $D$ and two-step matrix $(D^2 - 14I - D)/2$, zero solver dependencies). All $719$ non-$R$ sets of size $180$ leave at least $225$ missed prefixes and require at least $53$ words outside $A \times Z$; all $2{,}384$ smaller sets require at least $64$ words outside $A \times Z$. Hence any $\le 554$-word cover placing at least $502$ words inside $A \times Z$ must satisfy $A = R$ (symmetry of the full cover $W$ is not assumed). Table~\ref{tab:sym} records the weighted bounds near the threshold.
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Selected size tiers from order-$288$ $G$-invariant prefix screening ($3{,}104$ sets, $270$ certificates).}
+\label{tab:sym}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Size $m$ & Sets & Min Holes & Unweighted Min & Unweighted $<555$ & Weighted Min & Weighted $<555$ \\
+\midrule
+135 & 184 & 540 & 511 & 19 & 555 & 0 \\
+144 & 303 & 369 & 496 & 18 & 496 & 3 \\
+153 & 303 & 324 & 527 & 3 & 527 & 1 \\
+162 & 469 & 297 & 550 & 1 & 561 & 0 \\
+171 & 469 & 252 & 581 & 0 & 581 & 0 \\
+180 & 720 & 9 & 555 & 0 & 555 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Lean 4.36.0 Formalization and Verification Archive}
+
+All 11 Lean 4.36.0 modules (\texttt{v4.36.0}, commit \texttt{611c117bfaf7}) use pure \texttt{Init} without Mathlib, \texttt{sorry}, \texttt{admit}, \texttt{axiom}, \texttt{native\_decide}, or \texttt{unsafe}. Table~\ref{tab:lean} lists the 9 \texttt{r04} modules (strict linear chain \texttt{Init} $\to$ \texttt{Cube} $\to \cdots \to$ \texttt{Standard}) and the 2 \texttt{r03} modules (\texttt{Panel}, \texttt{Defect}).
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Pure-\texttt{Init} Lean 4.36.0 modules, kernel replay, and audited \texttt{\#print axioms} declarations.}
+\label{tab:lean}
+\begin{tabular}{@{}llr>{\raggedright\arraybackslash}p{0.58\textwidth}@{}}
+\toprule
+Track & Module & Prints & Audited Declarations / Axioms \\
+\midrule
+\texttt{r04} & \texttt{Cube}--\texttt{Loss} (7 files) & 0 & Definitions, ball shell identity, coordinate-splitting PSD proof, reflection fan, loss bound \\
+\texttt{r04} & \texttt{Lower} & 10 & \texttt{Cover.dual\_ok} (axiom-free); 9 theorems inside \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\} \\
+\texttt{r04} & \texttt{Standard} & 1 & \texttt{ternary\_covering\_10\_2} inside \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\} \\
+\texttt{r03} & \texttt{Panel} & 8 & \texttt{Panel.shifts}, \texttt{four}, \texttt{rigid}, \texttt{last\_three}, \texttt{opposite}, \texttt{hosted}, \texttt{typeT}, \texttt{account} \\
+\texttt{r03} & \texttt{Defect} & 8 & \texttt{Defect.atLeastTwo}, \texttt{shift}, \texttt{narrow}, \texttt{double\_loss}, \texttt{unhosted}, \texttt{two\_hosts}, \texttt{forced\_three}, \texttt{deficit} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begingroup\sloppy
+The verification archive \texttt{s05-\allowbreak ternary-\allowbreak covering-\allowbreak k3-\allowbreak 10-\allowbreak 2-\allowbreak r06-\allowbreak verification.tar.gz} packages 29 pure-source files (37,307 bytes compressed, largest single file 23,123 bytes). Running \texttt{reproduce\_\allowbreak all.sh} under \texttt{env -i} (with \texttt{LEAN\_\allowbreak NUM\_\allowbreak THREADS} unset and \texttt{MIMALLOC\_\allowbreak ARENA\_\allowbreak RESERVE=16384}) writes all \texttt{.olean} artifacts and C++ binaries into a temporary directory and checks four stages:\par
+\endgroup
+\begin{enumerate}
+\item Checks the $555$-word witness over all $59{,}049$ points via \texttt{verify\_cover.py} (5 negative controls) and freshly compiled C++20 \texttt{verify\_cpp.cpp} (2 controls: deleting \texttt{0000022111} gives $6$ holes; duplicating gives \texttt{DUPLICATE}).
+\item Compiles all 9 \texttt{r04} Lean 4.36.0 modules with \texttt{-DwarningAsError=true}, replays each separately with \texttt{leanchecker -v}, checks all 11 \texttt{\#print axioms} lines, verifies the exact type of \texttt{ternary\_covering\_10\_2} plus 2 live negative controls (inflated bound $325 \le$ and weaker radius $\le 3$), runs \texttt{verify\_dual.py} (6 perturbation controls), and compiles/runs C++17 \texttt{direct.cpp} (6 controls; $1{,}024$ leaves, $298$ zero leaves, margin $8{,}869{,}968$).
+\item Compiles and \texttt{leanchecker -v}-replays \texttt{Panel.lean} and \texttt{Defect.lean} (16 axioms lines, 1 live negative control rejecting the unqualified strengthening of \texttt{Panel.opposite}), and runs \texttt{family.py}, \texttt{panel.py}, \texttt{suffix.py}, and \texttt{cold.py} ($26$ orbits, $3{,}104$ sets, $270$ certificates, 3 price controls).
+\item Runs generic hygiene checks across all 29 files (email addresses, local or container absolute paths, private IPv4 addresses, disallowed handover filenames, binaries, symlinks, cache directories, Python AST syntax, and size $\le 2$ MiB). Total destructive negative controls: 25/25 rejected.
+\end{enumerate}
+
+\section{Limitations and Open Boundaries}
+
+The exact value of $K_3(10,2)$ remains open in $[324, 555]$. We did not construct a $554$-word cover, and we did not test whether $324$ is achievable. The conditional \texttt{r03} barriers apply only to hypothetical covers of size at most $554$ relative to the explicit prefix sets $P$, $R$, and $G$-invariant sets $A$ with $|A| \le 184$; they rely on written reductions paired with finite Python verification and Lean arithmetic lemmas rather than a single monolithic Lean theorem. By contrast, the global bound $K_3(10,2) \ge 324$ (\texttt{ternary\_covering\_10\_2}) is verified end to end inside pure-\texttt{Init} Lean 4.36.0.
+
+\section*{Data and Code Availability}
+
+All 11 Lean 4.36.0 modules, the $555$-word witness, dual Python and C++ verifiers, finite structural scripts, and $270$ symmetry weight certificates are packaged in \texttt{s05-\allowbreak ternary-\allowbreak covering-\allowbreak k3-\allowbreak 10-\allowbreak 2-\allowbreak r06-\allowbreak verification.tar.gz} under MIT (code) and CC-BY-4.0 (documentation and certificates).
+
+\begin{thebibliography}{15}
+
+\bibitem{chenHonkala1990}
+Wende Chen and I. S. Honkala.
+\newblock Lower bounds for $q$-ary covering codes.
+\newblock \emph{IEEE Transactions on Information Theory}, 36(3):664--671, 1990.
+\newblock \url{https://doi.org/10.1109/18.54887}.
+
+\bibitem{bertolo2004}
+Riccardo Bertolo, Patric R. J. \"{O}sterg{\aa}rd, and William D. Weakley.
+\newblock An updated table of binary/ternary mixed covering codes.
+\newblock \emph{Journal of Combinatorial Designs}, 12(3):157--176, 2004.
+\newblock \url{https://doi.org/10.1002/jcd.20008}.
+
+\bibitem{vanWee1988}
+G. J. M. van Wee.
+\newblock Improved sphere bounds on the covering radius of codes.
+\newblock \emph{IEEE Transactions on Information Theory}, 34(2):237--245, 1988.
+\newblock \url{https://doi.org/10.1109/18.2632}.
+
+\bibitem{vanWee1991}
+G. J. M. van Wee.
+\newblock Bounds on packings and coverings by spheres in $q$-ary and mixed Hamming spaces.
+\newblock \emph{Journal of Combinatorial Theory, Series A}, 57(1):117--129, 1991.
+\newblock \url{https://doi.org/10.1016/0097-3165(91)90010-e}.
+
+\bibitem{honkala1991}
+I. S. Honkala.
+\newblock Modified bounds for covering codes.
+\newblock \emph{IEEE Transactions on Information Theory}, 37(2):351--365, 1991.
+\newblock \url{https://doi.org/10.1109/18.75253}.
+
+\bibitem{calderbank1992}
+A. R. Calderbank.
+\newblock Covering bounds for codes.
+\newblock \emph{Journal of Combinatorial Theory, Series A}, 60(1):117--122, 1992.
+\newblock \url{https://doi.org/10.1016/0097-3165(92)90041-r}.
+
+\bibitem{habsieger1994}
+Laurent Habsieger.
+\newblock Lower bounds for $q$-ary coverings by spheres of radius one.
+\newblock \emph{Journal of Combinatorial Theory, Series A}, 67(2):199--222, 1994.
+\newblock \url{https://doi.org/10.1016/0097-3165(94)90013-2}.
+
+\bibitem{cohen1997}
+G. Cohen, I. Honkala, S. Litsyn, and P. Sole.
+\newblock Long packing and covering codes.
+\newblock \emph{IEEE Transactions on Information Theory}, 43(5):1617--1619, 1997.
+\newblock \url{https://doi.org/10.1109/18.623161}.
+
+\bibitem{ostergard1997}
+Patric R. J. \"{O}sterg{\aa}rd.
+\newblock Constructing covering codes by tabu search.
+\newblock \emph{Journal of Combinatorial Designs}, 5(1):71--80, 1997.
+\newblock \url{https://doi.org/10.1002/(sici)1520-6610(1997)5:1<71::aid-jcd6>3.3.co;2-i}.
+
+\bibitem{delsarteLevenshtein1998}
+P. Delsarte and V. I. Levenshtein.
+\newblock Association schemes and coding theory.
+\newblock \emph{IEEE Transactions on Information Theory}, 44(6):2477--2504, 1998.
+\newblock \url{https://doi.org/10.1109/18.720545}.
+
+\bibitem{gijswijtPolak2025}
+Dion Gijswijt and Sven Polak.
+\newblock Semidefinite lower bounds for covering codes.
+\newblock arXiv:2504.01932, April 2, 2025.
+\newblock \url{https://arxiv.org/abs/2504.01932}.
+
+\bibitem{hashimoto2026}
+Katsutoshi Hashimoto.
+\newblock Subfield-Linear Covering Codes, Residual-Fiber Patching, and Iterated Shell-Convolution Semidefinite Bounds.
+\newblock Zenodo, December 6, 2026.
+\newblock \url{https://doi.org/10.5281/zenodo.24867073}.
+
+\bibitem{leapsInBounds2026}
+Daniel Munro.
+\newblock \texttt{daniel-munro/leaps-in-bounds} (commit \texttt{8ed07c18f33c}, 2026-12-31).
+\newblock \url{https://github.com/daniel-munro/leaps-in-bounds/commit/8ed07c18f33c}.
+
+\bibitem{deMoura2021}
+Leonardo de Moura and Sebastian Ullrich.
+\newblock The Lean 4 theorem prover and programming language.
+\newblock In \emph{Automated Deduction -- CADE 28}, Lecture Notes in Computer Science, pages 625--635, 2021.
+\newblock \url{https://doi.org/10.1007/978-3-030-79876-5_37}.
+
+\bibitem{lean4v4360}
+Lean Prover Organization.
+\newblock \texttt{leanprover/lean4}: Release \texttt{v4.36.0} (commit \texttt{611c117bfaf7}, 2026-11-16).
+\newblock \url{https://github.com/leanprover/lean4/commit/611c117bfaf7}.
+
+\end{thebibliography}
+
+\end{document}

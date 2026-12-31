@@ -1,6 +1,0 @@
-{
-  "exit": 1,
-  "device": "cpu",
-  "script": "payload_both.py",
-  "elapsed_s": 95.6
-}
